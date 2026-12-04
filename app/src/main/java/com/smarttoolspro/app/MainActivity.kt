@@ -49,6 +49,7 @@ import com.smarttoolspro.app.features.pdf.PdfToolHost
 import com.smarttoolspro.app.features.scanner.ScannerToolHost
 import com.smarttoolspro.app.features.text.TextToolHost
 import com.smarttoolspro.app.features.video.VideoToolHost
+import com.smarttoolspro.app.features.utilities.UtilitiesToolHost
 
 private enum class BottomTab(val label: String, val icon: ImageVector) {
     HOME("Home", Icons.Rounded.Home),
@@ -228,6 +229,10 @@ private fun ToolModuleHost(
         ToolCategory.VIDEO -> VideoToolHost(
             tool = tool,
             onRecordHistory = onRecordHistory
+        ToolCategory.UTILITIES -> UtilitiesToolHost(
+            tool = tool,
+            onRecordHistory = onRecordHistory
+        )
         )
     }
 }
