@@ -126,7 +126,7 @@ object ToolRegistry {
         // 7. VIDEO TOOLS (10)
         ToolItem("vid_player", "Video Player", "Media3 player with controls", ToolCategory.VIDEO, Icons.Rounded.SmartDisplay),
         ToolItem("vid_cutter", "Video Cutter", "Cut clips from video", ToolCategory.VIDEO, Icons.Rounded.ContentCut),
-        ToolItem("vid_trimmer", "Video Trimmer", "Trim video timeline", ToolCategory.VIDEO, Icons.Rounded.MovieEdit),
+        ToolItem("vid_trimmer", "Video Trimmer", "Trim video timeline", ToolCategory.VIDEO, Icons.Rounded.MovieCreation),
         ToolItem("vid_to_mp3", "Video to Audio", "Extract audio track", ToolCategory.VIDEO, Icons.Rounded.Audiotrack),
         ToolItem("vid_compressor", "Video Compressor", "Shrink video file size", ToolCategory.VIDEO, Icons.Rounded.Compress),
         ToolItem("vid_to_gif", "Video to GIF", "Convert clip to animated GIF", ToolCategory.VIDEO, Icons.Rounded.Gif),
