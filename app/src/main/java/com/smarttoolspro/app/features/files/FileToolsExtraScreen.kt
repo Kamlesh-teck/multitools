@@ -48,11 +48,13 @@ import java.util.Locale
 @Composable
 internal fun BatchRenamerScreen(onRecordHistory: (String, String?) -> Unit) {
     val context = LocalContext.current
-    var treeUri by remember { mutableStateOf<Uri?>(null) }
+    val initialUri: Uri? = null
+    val initialMsg: String? = null
+    var treeUri by remember { mutableStateOf(initialUri) }
     var prefix by remember { mutableStateOf("") }
     var findText by remember { mutableStateOf("") }
     var replaceText by remember { mutableStateOf("") }
-    var statusMsg by remember { mutableStateOf<String?>(null) }
+    var statusMsg by remember { mutableStateOf(initialMsg) }
 
     val pickFolder = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
@@ -113,7 +115,8 @@ internal fun BatchRenamerScreen(onRecordHistory: (String, String?) -> Unit) {
 internal fun DuplicateFinderScreen(onRecordHistory: (String, String?) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var duplicates by remember { mutableStateOf>>(emptyMap()) }
+    val emptyDuplicates: Map<String, List<SafFileEntry>> = emptyMap()
+    var duplicates by remember { mutableStateOf(emptyDuplicates) }
     var loading by remember { mutableStateOf(false) }
     var scanned by remember { mutableStateOf(false) }
 
@@ -178,7 +181,8 @@ internal fun DuplicateFinderScreen(onRecordHistory: (String, String?) -> Unit) {
 internal fun StorageAnalyzerScreen() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var breakdown by remember { mutableStateOf<StorageBreakdown?>(null) }
+    val initialBreakdown: StorageBreakdown? = null
+    var breakdown by remember { mutableStateOf(initialBreakdown) }
     var loading by remember { mutableStateOf(false) }
 
     val pickFolder = rememberLauncherForActivityResult(
@@ -239,7 +243,8 @@ internal fun StorageAnalyzerScreen() {
 @Composable
 internal fun FileShareScreen(onRecordHistory: (String, String?) -> Unit) {
     val context = LocalContext.current
-    var selectedUri by remember { mutableStateOf<Uri?>(null) }
+    val initialUri: Uri? = null
+    var selectedUri by remember { mutableStateOf(initialUri) }
     val pickFile = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -274,7 +279,8 @@ internal fun FileShareScreen(onRecordHistory: (String, String?) -> Unit) {
 internal fun FilePropertiesScreen() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var info by remember { mutableStateOf<FilePropertiesInfo?>(null) }
+    val initialInfo: FilePropertiesInfo? = null
+    var info by remember { mutableStateOf(initialInfo) }
     var loading by remember { mutableStateOf(false) }
     val dateFmt = remember { SimpleDateFormat("dd MMM yyyy, hh:mm:ss a", Locale.getDefault()) }
 
