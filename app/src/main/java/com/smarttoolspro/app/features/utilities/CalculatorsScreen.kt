@@ -242,34 +242,58 @@ internal fun AgeCalculatorScreen(onRecordHistory: (String, String?) -> Unit) {
     }
 
     if (pickingDob) {
-        val state = rememberDatePickerState(initialSelectedDateMillis = MathAndDateEngine.localDateToMillis(dob))
+        val state = rememberDatePickerState(
+            initialSelectedDateMillis = MathAndDateEngine.localDateToMillis(dob)
+        )
         DatePickerDialog(
             onDismissRequest = { pickingDob = false },
             confirmButton = {
-                TextButton(onClick = {
-                    state.selectedDateMillis?.let {
-                        dob = MathAndDateEngine.millisToLocalDate(it)
-                        onRecordHistory("Calculated age for DOB ${MathAndDateEngine.formatDate(dob)}", null)
-                    }
-                    pickingDob = false
-                }) { Text("OK") }
+                TextButton(
+                    onClick = {
+                        state.selectedDateMillis?.let {
+                            dob = MathAndDateEngine.millisToLocalDate(it)
+                            onRecordHistory("Calculated age for DOB ${MathAndDateEngine.formatDate(dob)}", null)
+                        }
+                        pickingDob = false
+                    },
+                    content = { Text("OK") }
+                )
             },
-            dismissButton = { TextButton(onClick = { pickingDob = false }) { Text("Cancel") } }
-        ) { DatePicker(state = state) }
+            dismissButton = {
+                TextButton(
+                    onClick = { pickingDob = false },
+                    content = { Text("Cancel") }
+                )
+            },
+            content = { DatePicker(state = state) }
+        )
     }
 
     if (pickingTarget) {
-        val state = rememberDatePickerState(initialSelectedDateMillis = MathAndDateEngine.localDateToMillis(targetDate))
+        val state = rememberDatePickerState(
+            initialSelectedDateMillis = MathAndDateEngine.localDateToMillis(targetDate)
+        )
         DatePickerDialog(
             onDismissRequest = { pickingTarget = false },
             confirmButton = {
-                TextButton(onClick = {
-                    state.selectedDateMillis?.let { targetDate = MathAndDateEngine.millisToLocalDate(it) }
-                    pickingTarget = false
-                }) { Text("OK") }
+                TextButton(
+                    onClick = {
+                        state.selectedDateMillis?.let {
+                            targetDate = MathAndDateEngine.millisToLocalDate(it)
+                        }
+                        pickingTarget = false
+                    },
+                    content = { Text("OK") }
+                )
             },
-            dismissButton = { TextButton(onClick = { pickingTarget = false }) { Text("Cancel") } }
-        ) { DatePicker(state = state) }
+            dismissButton = {
+                TextButton(
+                    onClick = { pickingTarget = false },
+                    content = { Text("Cancel") }
+                )
+            },
+            content = { DatePicker(state = state) }
+        )
     }
 
     Column(
@@ -304,78 +328,6 @@ internal fun AgeCalculatorScreen(onRecordHistory: (String, String?) -> Unit) {
             }
         }.onFailure {
             Text(it.message ?: "Invalid dates", color = MaterialTheme.colorScheme.error)
-        }
-    }
-}
-
-@Composable
-internal fun PercentageCalculatorScreen() {
-    val context = LocalContext.current
-    var mode by remember { mutableIntStateOf(0) }
-    var valA by remember { mutableStateOf("18") }
-    var valB by remember { mutableStateOf("1000") }
-
-    val modes = listOf(
-        "X% of Y",
-        "X is what % of Y",
-        "% Change (X → Y)",
-        "Y + X% (Tax/GST)"
-    )
-
-    val output = remember(mode, valA, valB) {
-        val a = valA.toDoubleOrNull()
-        val b = valB.toDoubleOrNull()
-        if (a == null || b == null) {
-            "Enter valid numbers"
-        } else {
-            when (mode) {
-                0 -> "${MathAndDateEngine.formatNumber((a / 100.0) * b)}"
-                1 -> if (b == 0.0) "Cannot divide by 0" else "${MathAndDateEngine.formatNumber((a / b) * 100.0)}%"
-                2 -> if (a == 0.0) "Cannot divide by 0" else {
-                    val diff = ((b - a) / a) * 100.0
-                    val sign = if (diff >= 0) "+" else ""
-                    "$sign${MathAndDateEngine.formatNumber(diff)}%"
-                }
-                else -> {
-                    val tax = (a / 100.0) * b
-                    "Total: ${MathAndDateEngine.formatNumber(b + tax)} (Tax: ${MathAndDateEngine.formatNumber(tax)})"
-                }
-            }
-        }
-    }
-
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        modes.forEachIndexed { idx, label ->
-            FilterChip(selected = mode == idx, onClick = { mode = idx }, label = { Text(label) })
-        }
-        OutlinedTextField(
-            value = valA,
-            onValueChange = { valA = it },
-            label = { Text(if (mode == 2) "Initial Value (X)" else "Percentage / Value (X)") },
-            modifier = Modifier.fillMaxWidth()
-        )
-        OutlinedTextField(
-            value = valB,
-            onValueChange = { valB = it },
-            label = { Text(if (mode == 2) "New Value (Y)" else "Base Amount (Y)") },
-            modifier = Modifier.fillMaxWidth()
-        )
-        OutlinedCard(Modifier.fillMaxWidth()) {
-            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "Result: $output",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
-                )
-                TextButton(onClick = { copyText(context, output) }) { Text("Copy") }
-            }
         }
     }
 }
