@@ -77,6 +77,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun recordToolAction(tool: ToolItem, details: String, outputUri: String? = null) {
+        viewModelScope.launch {
+            historyDao.insert(
+                ToolHistoryEntity(
+                    toolId = tool.id,
+                    title = tool.title,
+                    outputUri = outputUri,
+                    details = details
+                )
+            )
+        }
+    }
+
     fun deleteHistory(id: Long) {
         viewModelScope.launch { historyDao.deleteById(id) }
     }
@@ -96,16 +109,4 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setAutoSaveNotes(enabled: Boolean) {
         viewModelScope.launch { settingsRepo.setAutoSaveNotes(enabled) }
     }
-}
-    fun recordToolAction(tool: ToolItem, details: String, outputUri: String? = null) {
-        viewModelScope.launch {
-            historyDao.insert(
-                ToolHistoryEntity(
-                    toolId = tool.id,
-                    title = tool.title,
-                    outputUri = outputUri,
-                    details = details
-                )
-            )
-        }
 }
