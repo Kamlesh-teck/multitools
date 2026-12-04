@@ -3,16 +3,42 @@ package com.smarttoolspro.app.features.files
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.InsertDriveFile
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -48,7 +74,6 @@ fun FileToolHost(
     }
 }
 
-// 1, 2, 4: File Manager, Folder Manager, File Sorter
 @Composable
 private fun SafBrowserScreen(
     tool: ToolItem,
@@ -90,8 +115,8 @@ private fun SafBrowserScreen(
             Text(if (treeUri == null) "Authorize & Select Folder" else "Change Folder")
         }
 
-        if (treeUri != null) {
-            // Create subfolder (Folder Manager)
+        val currentTree = treeUri
+        if (currentTree != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = newFolderName,
@@ -102,12 +127,12 @@ private fun SafBrowserScreen(
                 )
                 Button(
                     onClick = {
-                        val root = DocumentFile.fromTreeUri(context, treeUri!!)
+                        val root = DocumentFile.fromTreeUri(context, currentTree)
                         val created = root?.createDirectory(newFolderName.trim())
                         if (created != null) {
                             statusMsg = "Created folder '${newFolderName.trim()}'"
                             newFolderName = ""
-                            refresh(treeUri!!)
+                            refresh(currentTree)
                         } else {
                             errorMsg = "Could not create folder."
                         }
@@ -116,14 +141,13 @@ private fun SafBrowserScreen(
                 ) { Text("Create") }
             }
 
-            // Sort options
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(FileSortOrder.entries) { order ->
                     FilterChip(
                         selected = sortOrder == order,
                         onClick = {
                             sortOrder = order
-                            refresh(treeUri!!, order)
+                            refresh(currentTree, order)
                         },
                         label = { Text(order.label) }
                     )
@@ -159,7 +183,7 @@ private fun SafBrowserScreen(
                                 ?: false
                             if (deleted) {
                                 statusMsg = "Deleted ${item.name}"
-                                refresh(treeUri!!)
+                                refresh(currentTree)
                             } else {
                                 errorMsg = "Unable to delete ${item.name}"
                             }
@@ -171,7 +195,6 @@ private fun SafBrowserScreen(
     }
 }
 
-// 3. FILE SEARCH
 @Composable
 private fun FileSearchScreen(onRecordHistory: (String, String?) -> Unit) {
     val context = LocalContext.current
@@ -194,7 +217,7 @@ private fun FileSearchScreen(onRecordHistory: (String, String?) -> Unit) {
     ) {
         if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
         Button(onClick = { pickFolder.launch(null) }, modifier = Modifier.fillMaxWidth()) {
-            Text(if (treeUri == null) "1. Select Folder to Search" else "Folder Selected ✓")
+            Text(if (treeUri == null) "1. Select Folder to Search" else "Folder Selected")
         }
         OutlinedTextField(
             value = query,
@@ -207,8 +230,9 @@ private fun FileSearchScreen(onRecordHistory: (String, String?) -> Unit) {
                 val root = treeUri ?: return@Button
                 scope.launch {
                     loading = true
-                    results = FileEngine.searchRecursive(context, root, query)
-                    onRecordHistory("Searched '$query' (${results.size} matches)", null)
+                    val found = FileEngine.searchRecursive(context, root, query)
+                    results = found
+                    onRecordHistory("Searched '$query' (${found.size} matches)", null)
                     loading = false
                 }
             },
@@ -237,7 +261,6 @@ private fun FileSearchScreen(onRecordHistory: (String, String?) -> Unit) {
     }
 }
 
-// 5. ZIP EXTRACTOR
 @Composable
 private fun ZipExtractorScreen(onRecordHistory: (String, String?) -> Unit) {
     val context = LocalContext.current
@@ -266,14 +289,16 @@ private fun ZipExtractorScreen(onRecordHistory: (String, String?) -> Unit) {
             Text(if (zipUri == null) "1. Select ZIP Archive" else StorageUtils.getFileName(context, zipUri!!))
         }
         OutlinedButton(onClick = { pickDest.launch(null) }, modifier = Modifier.fillMaxWidth()) {
-            Text(if (destTreeUri == null) "2. Select Extraction Folder" else "Destination Folder Ready ✓")
+            Text(if (destTreeUri == null) "2. Select Extraction Folder" else "Destination Folder Ready")
         }
         Button(
             onClick = {
                 val z = zipUri ?: return@Button
                 val d = destTreeUri ?: return@Button
                 scope.launch {
-                    loading = true; errorMsg = null; statusMsg = null
+                    loading = true
+                    errorMsg = null
+                    statusMsg = null
                     runCatching { FileEngine.extractZipToDirectory(context, z, d) }
                         .onSuccess { count ->
                             statusMsg = "Extracted $count file(s) successfully."
@@ -289,7 +314,6 @@ private fun ZipExtractorScreen(onRecordHistory: (String, String?) -> Unit) {
     }
 }
 
-// 6. ZIP COMPRESSOR
 @Composable
 private fun ZipCompressorScreen(onRecordHistory: (String, String?) -> Unit) {
     val context = LocalContext.current
@@ -305,7 +329,9 @@ private fun ZipCompressorScreen(onRecordHistory: (String, String?) -> Unit) {
     val saveZip = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri != null && files.isNotEmpty()) {
             scope.launch {
-                loading = true; errorMsg = null; statusMsg = null
+                loading = true
+                errorMsg = null
+                statusMsg = null
                 runCatching { FileEngine.compressFilesToZip(context, files, uri) }
                     .onSuccess { count ->
                         statusMsg = "Compressed $count file(s) into ZIP."
@@ -349,7 +375,6 @@ private fun ZipCompressorScreen(onRecordHistory: (String, String?) -> Unit) {
     }
 }
 
-// 7. BATCH FILE RENAMER
 @Composable
 private fun BatchRenamerScreen(onRecordHistory: (String, String?) -> Unit) {
     val context = LocalContext.current
@@ -370,14 +395,15 @@ private fun BatchRenamerScreen(onRecordHistory: (String, String?) -> Unit) {
     ) {
         if (!statusMsg.isNullOrBlank()) Text(statusMsg!!, color = MaterialTheme.colorScheme.primary)
         Button(onClick = { pickFolder.launch(null) }, modifier = Modifier.fillMaxWidth()) {
-            Text(if (treeUri == null) "Select Authorized Folder" else "Folder Selected ✓")
+            Text(if (treeUri == null) "Select Authorized Folder" else "Folder Selected")
         }
         OutlinedTextField(value = prefix, onValueChange = { prefix = it }, label = { Text("Add Prefix (optional)") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(value = findText, onValueChange = { findText = it }, label = { Text("Find in Filename (optional)") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(value = replaceText, onValueChange = { replaceText = it }, label = { Text("Replace With") }, modifier = Modifier.fillMaxWidth())
         Button(
             onClick = {
-                val root = DocumentFile.fromTreeUri(context, treeUri ?: return@Button) ?: return@Button
+                val rootUri = treeUri ?: return@Button
+                val root = DocumentFile.fromTreeUri(context, rootUri) ?: return@Button
                 var renamed = 0
                 for (doc in root.listFiles()) {
                     if (doc.isDirectory) continue
@@ -388,7 +414,7 @@ private fun BatchRenamerScreen(onRecordHistory: (String, String?) -> Unit) {
                     if (updated != oldName && doc.renameTo(updated)) renamed++
                 }
                 statusMsg = "Renamed $renamed file(s)."
-                onRecordHistory("Batch renamed $renamed files", treeUri.toString())
+                onRecordHistory("Batch renamed $renamed files", rootUri.toString())
             },
             enabled = treeUri != null && (prefix.isNotEmpty() || findText.isNotEmpty()),
             modifier = Modifier.fillMaxWidth()
@@ -396,7 +422,6 @@ private fun BatchRenamerScreen(onRecordHistory: (String, String?) -> Unit) {
     }
 }
 
-// 8. DUPLICATE FILE FINDER
 @Composable
 private fun DuplicateFinderScreen(onRecordHistory: (String, String?) -> Unit) {
     val context = LocalContext.current
@@ -409,9 +434,10 @@ private fun DuplicateFinderScreen(onRecordHistory: (String, String?) -> Unit) {
         if (uri != null) {
             scope.launch {
                 loading = true
-                duplicates = FileEngine.findDuplicates(context, uri)
+                val found = FileEngine.findDuplicates(context, uri)
+                duplicates = found
                 scanned = true
-                onRecordHistory("Scanned folder for duplicates (${duplicates.size} sets)", uri.toString())
+                onRecordHistory("Scanned folder for duplicates (${found.size} sets)", uri.toString())
                 loading = false
             }
         }
@@ -431,21 +457,23 @@ private fun DuplicateFinderScreen(onRecordHistory: (String, String?) -> Unit) {
         if (scanned && duplicates.isEmpty() && !loading) {
             Text("No identical duplicate files found in this folder.")
         }
-        duplicates.forEach { (hash, group) ->
+        duplicates.entries.forEach { mapEntry ->
+            val hash = mapEntry.key
+            val group = mapEntry.value
             OutlinedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        "Duplicate Set (${group.size} copies • ${StorageUtils.formatFileSize(group.first().sizeBytes)})",
+                        "Duplicate Set (${group.size} copies - ${StorageUtils.formatFileSize(group.first().sizeBytes)})",
                         fontWeight = FontWeight.Bold
                     )
                     Text("SHA-256: ${hash.take(16)}...", style = MaterialTheme.typography.labelSmall)
-                    group.forEach { entry ->
+                    group.forEach { fileItem ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(entry.name, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                            Text(fileItem.name, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                             IconButton(onClick = {
-                                if (DocumentFile.fromSingleUri(context, entry.uri)?.delete() == true) {
-                                    duplicates = duplicates.mapValues { (_, list) ->
-                                        list.filterNot { it.uri == entry.uri }
+                                if (DocumentFile.fromSingleUri(context, fileItem.uri)?.delete() == true) {
+                                    duplicates = duplicates.mapValues { pair ->
+                                        pair.value.filterNot { it.uri == fileItem.uri }
                                     }.filter { it.value.size > 1 }
                                 }
                             }) { Icon(Icons.Rounded.Delete, "Delete Duplicate") }
@@ -457,7 +485,6 @@ private fun DuplicateFinderScreen(onRecordHistory: (String, String?) -> Unit) {
     }
 }
 
-// 9. STORAGE ANALYZER
 @Composable
 private fun StorageAnalyzerScreen() {
     val context = LocalContext.current
@@ -486,15 +513,18 @@ private fun StorageAnalyzerScreen() {
         Button(onClick = { pickFolder.launch(null) }, modifier = Modifier.fillMaxWidth()) {
             Text("Select Folder to Analyze Storage")
         }
-        breakdown?.let { b ->
+        val b = breakdown
+        if (b != null) {
             OutlinedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         "Total: ${StorageUtils.formatFileSize(b.totalBytes)} (${b.totalFiles} files, ${b.totalFolders} folders)",
                         fontWeight = FontWeight.Bold
                     )
-                    b.categorySizes.forEach { (cat, bytes) ->
-                        val ratio = if (b.totalBytes > 0) (bytes.toFloat() / b.totalBytes).coerceIn(0f, 1f) else 0f
+                    b.categorySizes.entries.forEach { catEntry ->
+                        val cat = catEntry.key
+                        val bytes = catEntry.value
+                        val ratio = if (b.totalBytes > 0L) (bytes.toFloat() / b.totalBytes).coerceIn(0f, 1f) else 0f
                         Column {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text(cat)
@@ -508,14 +538,13 @@ private fun StorageAnalyzerScreen() {
             if (b.largestFiles.isNotEmpty()) {
                 Text("Largest Files:", fontWeight = FontWeight.Bold)
                 b.largestFiles.forEach { f ->
-                    Text("• ${f.name} — ${StorageUtils.formatFileSize(f.sizeBytes)}", style = MaterialTheme.typography.bodySmall)
+                    Text("- ${f.name} (${StorageUtils.formatFileSize(f.sizeBytes)})", style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
     }
 }
 
-// 10. FILE SHARE
 @Composable
 private fun FileShareScreen(onRecordHistory: (String, String?) -> Unit) {
     val context = LocalContext.current
@@ -545,7 +574,6 @@ private fun FileShareScreen(onRecordHistory: (String, String?) -> Unit) {
     }
 }
 
-// 11. FILE PROPERTIES VIEWER
 @Composable
 private fun FilePropertiesScreen() {
     val context = LocalContext.current
@@ -575,7 +603,8 @@ private fun FilePropertiesScreen() {
         Button(onClick = { pickFile.launch(arrayOf("*/*")) }, modifier = Modifier.fillMaxWidth()) {
             Text("Select File to Inspect")
         }
-        info?.let { p ->
+        val p = info
+        if (p != null) {
             OutlinedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Name: ${p.name}", fontWeight = FontWeight.Bold)
@@ -595,7 +624,6 @@ private fun FilePropertiesScreen() {
     }
 }
 
-// 12. RECENT FILES
 @Composable
 private fun RecentFilesScreen(historyEntries: List<ToolHistoryEntity>) {
     val context = LocalContext.current
