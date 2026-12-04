@@ -5,14 +5,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.GridView
@@ -23,7 +18,6 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -35,15 +29,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.smarttoolspro.app.core.data.ToolHistoryEntity
 import com.smarttoolspro.app.core.domain.ToolCategory
 import com.smarttoolspro.app.core.domain.ToolItem
 import com.smarttoolspro.app.core.ui.SmartToolsTheme
+import com.smarttoolspro.app.features.audio.AudioToolHost
 import com.smarttoolspro.app.features.files.FileToolHost
 import com.smarttoolspro.app.features.home.CategoryToolsScreen
 import com.smarttoolspro.app.features.home.FavoritesScreen
@@ -55,6 +48,7 @@ import com.smarttoolspro.app.features.image.ImageToolHost
 import com.smarttoolspro.app.features.pdf.PdfToolHost
 import com.smarttoolspro.app.features.scanner.ScannerToolHost
 import com.smarttoolspro.app.features.text.TextToolHost
+import com.smarttoolspro.app.features.video.VideoToolHost
 
 private enum class BottomTab(val label: String, val icon: ImageVector) {
     HOME("Home", Icons.Rounded.Home),
@@ -79,7 +73,8 @@ class MainActivity : ComponentActivity() {
 
             var currentTab by remember { mutableStateOf(BottomTab.HOME) }
             var selectedCategory by remember { mutableStateOf(ToolCategory.PDF) }
-            var activeTool by remember { mutableStateOf<ToolItem?>(null) }
+            val noTool: ToolItem? = null
+            var activeTool by remember { mutableStateOf(noTool) }
 
             BackHandler(enabled = activeTool != null) {
                 activeTool = null
@@ -226,29 +221,13 @@ private fun ToolModuleHost(
             historyEntries = historyEntries,
             onRecordHistory = onRecordHistory
         )
-        else -> {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(24.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Icon(
-                    imageVector = tool.icon,
-                    contentDescription = null,
-                    tint = tool.category.accentColor,
-                    modifier = Modifier.size(64.dp)
-                )
-                Spacer(Modifier.height(16.dp))
-                Text(tool.title, style = MaterialTheme.typography.headlineSmall)
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "Ready to connect ${tool.category.title} engine.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
+        ToolCategory.AUDIO -> AudioToolHost(
+            tool = tool,
+            onRecordHistory = onRecordHistory
+        )
+        ToolCategory.VIDEO -> VideoToolHost(
+            tool = tool,
+            onRecordHistory = onRecordHistory
+        )
     }
 }
