@@ -49,8 +49,8 @@ import com.smarttoolspro.app.features.home.HistoryScreen
 import com.smarttoolspro.app.features.home.HomeDashboardScreen
 import com.smarttoolspro.app.features.home.MainViewModel
 import com.smarttoolspro.app.features.home.SettingsScreen
-import com.smarttoolspro.app.features.pdf.PdfToolHost
 import com.smarttoolspro.app.features.image.ImageToolHost
+import com.smarttoolspro.app.features.pdf.PdfToolHost
 import com.smarttoolspro.app.features.scanner.ScannerToolHost
 
 private enum class BottomTab(val label: String, val icon: ImageVector) {
@@ -124,6 +124,7 @@ class MainActivity : ComponentActivity() {
                         if (tool != null) {
                             ToolModuleHost(
                                 tool = tool,
+                                defaultQuality = settings.defaultImageQuality,
                                 onRecordHistory = { details, outputUri ->
                                     vm.recordToolAction(tool, details, outputUri)
                                 }
