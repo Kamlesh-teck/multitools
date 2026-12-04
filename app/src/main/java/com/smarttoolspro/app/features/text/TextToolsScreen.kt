@@ -717,6 +717,52 @@ private fun NotesNotepadScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // 16. NOTES & NOTEPAD (ROOM DATABASE WITH AUTO-SAVE)
+@Composable
+private fun NotesNotepadScreen(
+    autoSaveEnabled: Boolean,
+    onRecordHistory: (String, String?) -> Unit
+) {
+    val context = LocalContext.current
+    val noteDao = remember { (context.applicationContext as SmartToolsApp).database.noteDao() }
+    val emptyNoteList: List<NoteEntity> = emptyList()
+    val notesState = noteDao.observeNotes().collectAsState(initial = emptyNoteList)
+    val notes: List<NoteEntity> = notesState.value
+    val scope = rememberCoroutineScope()
+
+    val noNote: NoteEntity? = null
+    val noStatus: String? = null
+    var editingNote by remember { mutableStateOf(noNote) }
+    var title by remember { mutableStateOf("") }
+    var body by remember { mutableStateOf("") }
+    var saveStatus by remember { mutableStateOf(noStatus) }
+
+    val dateFormatter = remember { SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault()) }
+
+    LaunchedEffect(title, body, editingNote?.id, autoSaveEnabled) {
+        val current = editingNote ?: return@LaunchedEffect
+        if (!autoSaveEnabled) return@LaunchedEffect
+        if (title == current.title && body == current.content) return@LaunchedEffect
+        delay(900L)
+        val updated = current.copy(
+            title = title.ifBlank { "Untitled Note" },
+            content = body,
+            updatedAt = System.currentTimeMillis()
+        )
+        noteDao.upsert(updated)
+        editingNote = updated
+        saveStatus = "Auto-saved"
+    }
+
+    if (editingNote != null) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { editingNote = null; saveStatus = null }) {
                     Text("All Notes")
                 }
@@ -784,7 +830,7 @@ private fun NotesNotepadScreen(
             if (notes.isEmpty()) {
                 Text("No saved notes yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
-                notes.forEach { note ->
+                notes.forEach { note: NoteEntity ->
                     OutlinedCard(
                         modifier = Modifier
                             .fillMaxWidth()
