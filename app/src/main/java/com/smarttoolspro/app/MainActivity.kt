@@ -19,6 +19,8 @@ import com.smarttoolspro.app.core.domain.ToolCategory
 import com.smarttoolspro.app.core.domain.ToolItem
 import com.smarttoolspro.app.core.ui.SmartToolsTheme
 import com.smarttoolspro.app.features.home.*
+import com.smarttoolspro.app.core.data.ToolHistoryEntity
+import com.smarttoolspro.app.features.pdf.PdfToolHost
 
 private enum class BottomTab(val label: String, val icon: ImageVector) {
     HOME("Home", Icons.Rounded.Home),
