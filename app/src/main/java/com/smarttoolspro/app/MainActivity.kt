@@ -2,14 +2,39 @@ package com.smarttoolspro.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -18,8 +43,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.smarttoolspro.app.core.domain.ToolCategory
 import com.smarttoolspro.app.core.domain.ToolItem
 import com.smarttoolspro.app.core.ui.SmartToolsTheme
-import com.smarttoolspro.app.features.home.*
-import com.smarttoolspro.app.core.data.ToolHistoryEntity
+import com.smarttoolspro.app.features.home.CategoryToolsScreen
+import com.smarttoolspro.app.features.home.FavoritesScreen
+import com.smarttoolspro.app.features.home.HistoryScreen
+import com.smarttoolspro.app.features.home.HomeDashboardScreen
+import com.smarttoolspro.app.features.home.MainViewModel
+import com.smarttoolspro.app.features.home.SettingsScreen
 import com.smarttoolspro.app.features.pdf.PdfToolHost
 
 private enum class BottomTab(val label: String, val icon: ImageVector) {
@@ -47,6 +76,10 @@ class MainActivity : ComponentActivity() {
             var selectedCategory by remember { mutableStateOf(ToolCategory.PDF) }
             var activeTool by remember { mutableStateOf<ToolItem?>(null) }
 
+            BackHandler(enabled = activeTool != null) {
+                activeTool = null
+            }
+
             SmartToolsTheme(themeMode = settings.themeMode) {
                 Scaffold(
                     topBar = {
@@ -56,7 +89,10 @@ class MainActivity : ComponentActivity() {
                             navigationIcon = {
                                 if (activeTool != null) {
                                     IconButton(onClick = { activeTool = null }) {
-                                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                            contentDescription = "Back"
+                                        )
                                     }
                                 }
                             }
@@ -84,8 +120,12 @@ class MainActivity : ComponentActivity() {
                     ) {
                         val tool = activeTool
                         if (tool != null) {
-                            // Feature modules will be plugged in here phase-by-phase
-                            ToolModuleHost(tool = tool)
+                            ToolModuleHost(
+                                tool = tool,
+                                onRecordHistory = { details, outputUri ->
+                                    vm.recordToolAction(tool, details, outputUri)
+                                }
+                            )
                         } else {
                             when (currentTab) {
                                 BottomTab.HOME -> HomeDashboardScreen(
@@ -147,27 +187,38 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun ToolModuleHost(tool: ToolItem) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Icon(
-            imageVector = tool.icon,
-            contentDescription = null,
-            tint = tool.category.accentColor,
-            modifier = Modifier.size(64.dp)
+private fun ToolModuleHost(
+    tool: ToolItem,
+    onRecordHistory: (String, String?) -> Unit
+) {
+    when (tool.category) {
+        ToolCategory.PDF -> PdfToolHost(
+            tool = tool,
+            onRecordHistory = onRecordHistory
         )
-        Spacer(Modifier.height(16.dp))
-        Text(tool.title, style = MaterialTheme.typography.headlineSmall)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            "Ready to connect ${tool.category.title} engine.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        else -> {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Icon(
+                    imageVector = tool.icon,
+                    contentDescription = null,
+                    tint = tool.category.accentColor,
+                    modifier = Modifier.size(64.dp)
+                )
+                Spacer(Modifier.height(16.dp))
+                Text(tool.title, style = MaterialTheme.typography.headlineSmall)
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Ready to connect ${tool.category.title} engine.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
     }
 }
