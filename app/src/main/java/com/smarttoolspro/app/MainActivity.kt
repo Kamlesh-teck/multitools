@@ -40,9 +40,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.smarttoolspro.app.core.data.ToolHistoryEntity
 import com.smarttoolspro.app.core.domain.ToolCategory
 import com.smarttoolspro.app.core.domain.ToolItem
 import com.smarttoolspro.app.core.ui.SmartToolsTheme
+import com.smarttoolspro.app.features.files.FileToolHost
 import com.smarttoolspro.app.features.home.CategoryToolsScreen
 import com.smarttoolspro.app.features.home.FavoritesScreen
 import com.smarttoolspro.app.features.home.HistoryScreen
@@ -52,6 +54,7 @@ import com.smarttoolspro.app.features.home.SettingsScreen
 import com.smarttoolspro.app.features.image.ImageToolHost
 import com.smarttoolspro.app.features.pdf.PdfToolHost
 import com.smarttoolspro.app.features.scanner.ScannerToolHost
+import com.smarttoolspro.app.features.text.TextToolHost
 
 private enum class BottomTab(val label: String, val icon: ImageVector) {
     HOME("Home", Icons.Rounded.Home),
@@ -125,6 +128,8 @@ class MainActivity : ComponentActivity() {
                             ToolModuleHost(
                                 tool = tool,
                                 defaultQuality = settings.defaultImageQuality,
+                                autoSaveEnabled = settings.autoSaveNotes,
+                                historyEntries = historyEntries,
                                 onRecordHistory = { details, outputUri ->
                                     vm.recordToolAction(tool, details, outputUri)
                                 }
@@ -193,6 +198,8 @@ class MainActivity : ComponentActivity() {
 private fun ToolModuleHost(
     tool: ToolItem,
     defaultQuality: Int,
+    autoSaveEnabled: Boolean,
+    historyEntries: List<ToolHistoryEntity>,
     onRecordHistory: (String, String?) -> Unit
 ) {
     when (tool.category) {
@@ -207,6 +214,16 @@ private fun ToolModuleHost(
         ToolCategory.IMAGE -> ImageToolHost(
             tool = tool,
             defaultQuality = defaultQuality,
+            onRecordHistory = onRecordHistory
+        )
+        ToolCategory.TEXT -> TextToolHost(
+            tool = tool,
+            autoSaveEnabled = autoSaveEnabled,
+            onRecordHistory = onRecordHistory
+        )
+        ToolCategory.FILES -> FileToolHost(
+            tool = tool,
+            historyEntries = historyEntries,
             onRecordHistory = onRecordHistory
         )
         else -> {
