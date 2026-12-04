@@ -682,49 +682,6 @@ private fun NotesNotepadScreen(
 ) {
     val context = LocalContext.current
     val noteDao = remember { (context.applicationContext as SmartToolsApp).database.noteDao() }
-    val notes by noteDao.observeNotes().collectAsState(initial = emptyList())
-    val scope = rememberCoroutineScope()
-
-    var editingNote by remember { mutableStateOf<NoteEntity?>(null) }
-    var title by remember { mutableStateOf("") }
-    var body by remember { mutableStateOf("") }
-    var saveStatus by remember { mutableStateOf<String?>(null) }
-
-    val dateFormatter = remember { SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault()) }
-
-    // Auto-save debounce when enabled
-    LaunchedEffect(title, body, editingNote?.id, autoSaveEnabled) {
-        val current = editingNote ?: return@LaunchedEffect
-        if (!autoSaveEnabled) return@LaunchedEffect
-        if (title == current.title && body == current.content) return@LaunchedEffect
-        delay(900L)
-        val updated = current.copy(
-            title = title.ifBlank { "Untitled Note" },
-            content = body,
-            updatedAt = System.currentTimeMillis()
-        )
-        noteDao.upsert(updated)
-        editingNote = updated
-        saveStatus = "Auto-saved"
-    }
-
-    if (editingNote != null) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                // 16. NOTES & NOTEPAD (ROOM DATABASE WITH AUTO-SAVE)
-@Composable
-private fun NotesNotepadScreen(
-    autoSaveEnabled: Boolean,
-    onRecordHistory: (String, String?) -> Unit
-) {
-    val context = LocalContext.current
-    val noteDao = remember { (context.applicationContext as SmartToolsApp).database.noteDao() }
     val emptyNoteList: List<NoteEntity> = emptyList()
     val notesState = noteDao.observeNotes().collectAsState(initial = emptyNoteList)
     val notes: List<NoteEntity> = notesState.value
