@@ -50,6 +50,8 @@ import com.smarttoolspro.app.features.home.HomeDashboardScreen
 import com.smarttoolspro.app.features.home.MainViewModel
 import com.smarttoolspro.app.features.home.SettingsScreen
 import com.smarttoolspro.app.features.pdf.PdfToolHost
+import com.smarttoolspro.app.features.image.ImageToolHost
+import com.smarttoolspro.app.features.scanner.ScannerToolHost
 
 private enum class BottomTab(val label: String, val icon: ImageVector) {
     HOME("Home", Icons.Rounded.Home),
@@ -189,11 +191,21 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun ToolModuleHost(
     tool: ToolItem,
+    defaultQuality: Int,
     onRecordHistory: (String, String?) -> Unit
 ) {
     when (tool.category) {
         ToolCategory.PDF -> PdfToolHost(
             tool = tool,
+            onRecordHistory = onRecordHistory
+        )
+        ToolCategory.SCANNER -> ScannerToolHost(
+            tool = tool,
+            onRecordHistory = onRecordHistory
+        )
+        ToolCategory.IMAGE -> ImageToolHost(
+            tool = tool,
+            defaultQuality = defaultQuality,
             onRecordHistory = onRecordHistory
         )
         else -> {
