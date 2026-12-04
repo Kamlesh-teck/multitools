@@ -11,6 +11,8 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "favorite_tools")
@@ -34,8 +36,17 @@ data class NoteEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
     val content: String,
-    val format: String = "TXT", // TXT, MD, JSON, XML, HTML, CODE
+    val format: String = "TXT",
     val updatedAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "todos")
+data class TodoEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val title: String,
+    val priority: String = "MEDIUM",
+    val isDone: Boolean = false,
+    val createdAt: Long = System.currentTimeMillis()
 )
 
 @Dao
@@ -86,19 +97,43 @@ interface NoteDao {
     suspend fun delete(note: NoteEntity)
 }
 
+@Dao
+interface TodoDao {
+    @Query("SELECT * FROM todos ORDER BY isDone ASC, createdAt DESC")
+    fun observeTodos(): Flow<List<TodoEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(todo: TodoEntity): Long
+
+    @Delete
+    suspend fun delete(todo: TodoEntity)
+
+    @Query("DELETE FROM todos WHERE isDone = 1")
+    suspend fun clearCompleted()
+}
+
 @Database(
-    entities = [FavoriteToolEntity::class, ToolHistoryEntity::class, NoteEntity::class],
-    version = 1,
+    entities = [FavoriteToolEntity::class, ToolHistoryEntity::class, NoteEntity::class, TodoEntity::class],
+    version = 2,
     exportSchema = false
 )
 abstract class SmartToolsDatabase : RoomDatabase() {
     abstract fun favoriteDao(): FavoriteDao
     abstract fun historyDao(): HistoryDao
     abstract fun noteDao(): NoteDao
+    abstract fun todoDao(): TodoDao
 
     companion object {
         @Volatile
         private var INSTANCE: SmartToolsDatabase? = null
+
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `todos` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, `priority` TEXT NOT NULL, `isDone` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)"
+                )
+            }
+        }
 
         fun getInstance(context: Context): SmartToolsDatabase {
             return INSTANCE ?: synchronized(this) {
@@ -106,7 +141,10 @@ abstract class SmartToolsDatabase : RoomDatabase() {
                     context.applicationContext,
                     SmartToolsDatabase::class.java,
                     "smart_tools_pro.db"
-                ).build().also { INSTANCE = it }
+                )
+                    .addMigrations(MIGRATION_1_2)
+                    .build()
+                    .also { INSTANCE = it }
             }
         }
     }
