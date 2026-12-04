@@ -44,14 +44,14 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import com.smarttoolspro.app.SmartToolsApp
+import com.smarttoolspro.app.core.data.SmartToolsDatabase
 import com.smarttoolspro.app.core.data.TodoEntity
 import kotlinx.coroutines.launch
 
 @Composable
 internal fun TodoListScreen(onRecordHistory: (String, String?) -> Unit) {
     val context = LocalContext.current
-    val todoDao = remember { (context.applicationContext as SmartToolsApp).database.todoDao() }
+    val todoDao = remember { SmartToolsDatabase.getInstance(context).todoDao() }
     val emptyTodoList: List<TodoEntity> = emptyList()
     val todosState = todoDao.observeTodos().collectAsState(initial = emptyTodoList)
     val todos: List<TodoEntity> = todosState.value
