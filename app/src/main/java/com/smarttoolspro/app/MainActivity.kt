@@ -229,10 +229,10 @@ private fun ToolModuleHost(
         ToolCategory.VIDEO -> VideoToolHost(
             tool = tool,
             onRecordHistory = onRecordHistory
+        )
         ToolCategory.UTILITIES -> UtilitiesToolHost(
             tool = tool,
             onRecordHistory = onRecordHistory
-        )
         )
     }
 }
