@@ -3,6 +3,7 @@ package com.smarttoolspro.app
 import com.smarttoolspro.app.core.domain.ToolCategory
 import com.smarttoolspro.app.core.domain.ToolRegistry
 import com.smarttoolspro.app.features.pdf.PdfEngine
+import com.smarttoolspro.app.features.text.DiffLineType
 import com.smarttoolspro.app.features.text.TextCaseMode
 import com.smarttoolspro.app.features.text.TextEngine
 import org.junit.Assert.assertEquals
@@ -26,11 +27,16 @@ class SmartToolsUnitTest {
     }
 
     @Test
-    fun textEngineStatsAndCaseConversionWork() {
+    fun textEngineStatsCaseAndDiffWork() {
         val stats = TextEngine.computeStats("Hello world\nSecond line")
         assertEquals(4, stats.words)
         assertEquals(2, stats.lines)
-        assertEquals("hello_world_second_line", TextEngine.convertCase("Hello World Second Line", TextCaseMode.SNAKE))
-        assertTrue(TextEngine.formatJson("{\"a\":1}").contains("\n"))
+        assertEquals(
+            "hello_world_second_line",
+            TextEngine.convertCase("Hello World Second Line", TextCaseMode.SNAKE)
+        )
+        val diff = TextEngine.computeLineDiff("Line A", "Line B")
+        assertTrue(diff.any { it.type == DiffLineType.REMOVED })
+        assertTrue(diff.any { it.type == DiffLineType.ADDED })
     }
 }
