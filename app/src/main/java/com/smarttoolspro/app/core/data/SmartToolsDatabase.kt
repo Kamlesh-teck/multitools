@@ -52,7 +52,7 @@ data class TodoEntity(
 @Dao
 interface FavoriteDao {
     @Query("SELECT toolId FROM favorite_tools ORDER BY addedAt DESC")
-    fun observeFavoriteIds(): Flow<List<String>>
+    fun observeFavoriteIds(): Flow< List< String > >
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun addFavorite(entity: FavoriteToolEntity)
@@ -67,10 +67,10 @@ interface FavoriteDao {
 @Dao
 interface HistoryDao {
     @Query("SELECT * FROM tool_history ORDER BY timestamp DESC LIMIT 100")
-    fun observeHistory(): Flow<List<ToolHistoryEntity>>
+    fun observeHistory(): Flow< List< ToolHistoryEntity > >
 
     @Query("SELECT DISTINCT toolId FROM tool_history ORDER BY timestamp DESC LIMIT 10")
-    fun observeRecentToolIds(): Flow<List<String>>
+    fun observeRecentToolIds(): Flow< List< String > >
 
     @Insert
     suspend fun insert(entry: ToolHistoryEntity)
@@ -85,7 +85,7 @@ interface HistoryDao {
 @Dao
 interface NoteDao {
     @Query("SELECT * FROM notes ORDER BY updatedAt DESC")
-    fun observeNotes(): Flow<List<NoteEntity>>
+    fun observeNotes(): Flow< List< NoteEntity > >
 
     @Query("SELECT * FROM notes WHERE id = :id")
     suspend fun getById(id: Long): NoteEntity?
@@ -100,7 +100,7 @@ interface NoteDao {
 @Dao
 interface TodoDao {
     @Query("SELECT * FROM todos ORDER BY isDone ASC, createdAt DESC")
-    fun observeTodos(): Flow<List<TodoEntity>>
+    fun observeTodos(): Flow< List< TodoEntity > >
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(todo: TodoEntity): Long
