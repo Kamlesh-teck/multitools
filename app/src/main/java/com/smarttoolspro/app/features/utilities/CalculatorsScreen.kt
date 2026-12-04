@@ -14,35 +14,25 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import java.time.LocalDate
-import java.util.Locale
 
-private fun copyText(context: Context, text: String) {
+internal fun copyCalcText(context: Context, text: String) {
     val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     cb.setPrimaryClip(ClipData.newPlainText("Calculator Result", text))
 }
@@ -50,9 +40,11 @@ private fun copyText(context: Context, text: String) {
 @Composable
 internal fun BasicCalculatorScreen(onRecordHistory: (String, String?) -> Unit) {
     val context = LocalContext.current
+    val noErr: String? = null
+    val emptyHist: List<String> = emptyList()
     var expression by remember { mutableStateOf("") }
-    var errorMsg by remember { mutableStateOf<String?>(null) }
-    var history by remember { mutableStateOf<List<String>>(emptyList()) }
+    var errorMsg by remember { mutableStateOf(noErr) }
+    var history by remember { mutableStateOf(emptyHist) }
 
     val livePreview = remember(expression) {
         if (expression.isBlank()) ""
@@ -97,8 +89,7 @@ internal fun BasicCalculatorScreen(onRecordHistory: (String, String?) -> Unit) {
         rows.forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { key ->
-                    val isEqual = key == "="
-                    val action = {
+                    val action: () -> Unit = {
                         errorMsg = null
                         when (key) {
                             "C" -> expression = ""
@@ -116,7 +107,7 @@ internal fun BasicCalculatorScreen(onRecordHistory: (String, String?) -> Unit) {
                             else -> expression += key
                         }
                     }
-                    if (isEqual) {
+                    if (key == "=") {
                         Button(onClick = action, modifier = Modifier.weight(1f)) { Text(key) }
                     } else {
                         FilledTonalButton(onClick = action, modifier = Modifier.weight(1f)) { Text(key) }
@@ -127,7 +118,7 @@ internal fun BasicCalculatorScreen(onRecordHistory: (String, String?) -> Unit) {
 
         if (expression.isNotEmpty()) {
             OutlinedButton(
-                onClick = { copyText(context, livePreview.ifEmpty { expression }) },
+                onClick = { copyCalcText(context, livePreview.ifEmpty { expression }) },
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Copy Result") }
         }
@@ -141,9 +132,10 @@ internal fun BasicCalculatorScreen(onRecordHistory: (String, String?) -> Unit) {
 @Composable
 internal fun ScientificCalculatorScreen(onRecordHistory: (String, String?) -> Unit) {
     val context = LocalContext.current
+    val noErr: String? = null
     var expression by remember { mutableStateOf("") }
     var isDegree by remember { mutableStateOf(true) }
-    var errorMsg by remember { mutableStateOf<String?>(null) }
+    var errorMsg by remember { mutableStateOf(noErr) }
 
     val livePreview = remember(expression, isDegree) {
         if (expression.isBlank()) ""
@@ -173,7 +165,7 @@ internal fun ScientificCalculatorScreen(onRecordHistory: (String, String?) -> Un
             FilterChip(selected = isDegree, onClick = { isDegree = true }, label = { Text("DEG") })
             FilterChip(selected = !isDegree, onClick = { isDegree = false }, label = { Text("RAD") })
             Spacer(Modifier.weight(1f))
-            TextButton(onClick = { copyText(context, livePreview.ifEmpty { expression }) }) {
+            TextButton(onClick = { copyCalcText(context, livePreview.ifEmpty { expression }) }) {
                 Text("Copy")
             }
         }
@@ -200,7 +192,7 @@ internal fun ScientificCalculatorScreen(onRecordHistory: (String, String?) -> Un
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 row.forEach { key ->
                     val token = if (key == "√(") "sqrt(" else key
-                    val action = {
+                    val action: () -> Unit = {
                         errorMsg = null
                         when (key) {
                             "C" -> expression = ""
@@ -226,191 +218,5 @@ internal fun ScientificCalculatorScreen(onRecordHistory: (String, String?) -> Un
                 }
             }
         }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun AgeCalculatorScreen(onRecordHistory: (String, String?) -> Unit) {
-    var dob by remember { mutableStateOf(LocalDate.of(1995, 1, 1)) }
-    var targetDate by remember { mutableStateOf(LocalDate.now()) }
-    var pickingDob by remember { mutableStateOf(false) }
-    var pickingTarget by remember { mutableStateOf(false) }
-
-    val ageResult = remember(dob, targetDate) {
-        runCatching { MathAndDateEngine.calculateAge(dob, targetDate) }
-    }
-
-    if (pickingDob) {
-        val state = rememberDatePickerState(
-            initialSelectedDateMillis = MathAndDateEngine.localDateToMillis(dob)
-        )
-        DatePickerDialog(
-            onDismissRequest = { pickingDob = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        state.selectedDateMillis?.let {
-                            dob = MathAndDateEngine.millisToLocalDate(it)
-                            onRecordHistory("Calculated age for DOB ${MathAndDateEngine.formatDate(dob)}", null)
-                        }
-                        pickingDob = false
-                    },
-                    content = { Text("OK") }
-                )
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { pickingDob = false },
-                    content = { Text("Cancel") }
-                )
-            },
-            content = { DatePicker(state = state) }
-        )
-    }
-
-    if (pickingTarget) {
-        val state = rememberDatePickerState(
-            initialSelectedDateMillis = MathAndDateEngine.localDateToMillis(targetDate)
-        )
-        DatePickerDialog(
-            onDismissRequest = { pickingTarget = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        state.selectedDateMillis?.let {
-                            targetDate = MathAndDateEngine.millisToLocalDate(it)
-                        }
-                        pickingTarget = false
-                    },
-                    content = { Text("OK") }
-                )
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { pickingTarget = false },
-                    content = { Text("Cancel") }
-                )
-            },
-            content = { DatePicker(state = state) }
-        )
-    }
-
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        OutlinedButton(onClick = { pickingDob = true }, modifier = Modifier.fillMaxWidth()) {
-            Text("Date of Birth: ${MathAndDateEngine.formatDate(dob)}")
-        }
-        OutlinedButton(onClick = { pickingTarget = true }, modifier = Modifier.fillMaxWidth()) {
-            Text("Age on Date: ${MathAndDateEngine.formatDate(targetDate)}")
-        }
-        ageResult.onSuccess { info ->
-            OutlinedCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        "${info.years} Years, ${info.months} Months, ${info.days} Days",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    HorizontalDivider()
-                    Text("Born on: ${info.birthDayOfWeek}")
-                    Text("Total Weeks: ${info.totalWeeks}")
-                    Text("Total Days: ${info.totalDays}")
-                    Text("Total Hours: ${info.totalHours}")
-                    Text("Next Birthday in: ${info.nextBirthdayDays} day(s)")
-                }
-            }
-        }.onFailure {
-            Text(it.message ?: "Invalid dates", color = MaterialTheme.colorScheme.error)
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun DateDifferenceScreen() {
-    var startDate by remember { mutableStateOf(LocalDate.now()) }
-    var endDate by remember { mutableStateOf(LocalDate.now().plusDays(30)) }
-    var pickingStart by remember { mutableStateOf(false) }
-    var pickingEnd by remember { mutableStateOf(false) }
-    var offsetDaysText by remember { mutableStateOf("45") }
-
-    val diff = remember(startDate, endDate) {
-        MathAndDateEngine.calculateDateDifference(startDate, endDate)
-    }
-
-    if (pickingStart) {
-        val state = rememberDatePickerState(initialSelectedDateMillis = MathAndDateEngine.localDateToMillis(startDate))
-        DatePickerDialog(
-            onDismissRequest = { pickingStart = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    state.selectedDateMillis?.let { startDate = MathAndDateEngine.millisToLocalDate(it) }
-                    pickingStart = false
-                }) { Text("OK") }
-            },
-            dismissButton = { TextButton(onClick = { pickingStart = false }) { Text("Cancel") } }
-        ) { DatePicker(state = state) }
-    }
-
-    if (pickingEnd) {
-        val state = rememberDatePickerState(initialSelectedDateMillis = MathAndDateEngine.localDateToMillis(endDate))
-        DatePickerDialog(
-            onDismissRequest = { pickingEnd = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    state.selectedDateMillis?.let { endDate = MathAndDateEngine.millisToLocalDate(it) }
-                    pickingEnd = false
-                }) { Text("OK") }
-            },
-            dismissButton = { TextButton(onClick = { pickingEnd = false }) { Text("Cancel") } }
-        ) { DatePicker(state = state) }
-    }
-
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        OutlinedButton(onClick = { pickingStart = true }, modifier = Modifier.fillMaxWidth()) {
-            Text("Start Date: ${MathAndDateEngine.formatDate(startDate)}")
-        }
-        OutlinedButton(onClick = { pickingEnd = true }, modifier = Modifier.fillMaxWidth()) {
-            Text("End Date: ${MathAndDateEngine.formatDate(endDate)}")
-        }
-        OutlinedCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    "${diff.years} Years, ${diff.months} Months, ${diff.days} Days",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Text("Total Days: ${diff.totalDays}")
-                Text("Total Weeks: ${diff.totalWeeks}")
-                Text("Weekdays (Mon–Fri): ${diff.weekdaysCount}")
-            }
-        }
-        HorizontalDivider()
-        Text("Add / Subtract Days from Start Date:", fontWeight = FontWeight.Bold)
-        OutlinedTextField(
-            value = offsetDaysText,
-            onValueChange = { offsetDaysText = it },
-            label = { Text("Days (use negative like -15 to subtract)") },
-            modifier = Modifier.fillMaxWidth()
-        )
-        val delta = offsetDaysText.toLongOrNull() ?: 0L
-        Text(
-            "Target Date: ${MathAndDateEngine.formatDate(startDate.plusDays(delta))}",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary
-        )
     }
 }
