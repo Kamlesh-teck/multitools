@@ -17,7 +17,9 @@ enum class ToolCategory(
     TEXT("text", "Text & Docs", Icons.Rounded.Description, Color(0xFF00897B)),
     FILES("files", "File Manager", Icons.Rounded.Folder, Color(0xFFFB8C00)),
     AUDIO("audio", "Audio Tools", Icons.Rounded.AudioFile, Color(0xFFD81B60)),
-    VIDEO("video", "Video Tools", Icons.Rounded.VideoLibrary, Color(0xFF3949AB))
+    VIDEO("video", "Video Tools", Icons.Rounded.VideoLibrary, Color(0xFF3949AB)),
+    VIDEO("video", "Video Tools", Icons.Rounded.VideoLibrary, Color(0xFF3949AB)),
+    UTILITIES("utilities", "Calculators & Daily", Icons.Rounded.Calculate, Color(0xFF00ACC1))
 }
 
 data class ToolItem(
@@ -133,7 +135,18 @@ object ToolRegistry {
         ToolItem("vid_info", "Video Information", "Inspect codec, FPS & bitrate", ToolCategory.VIDEO, Icons.Rounded.Info),
         ToolItem("vid_frame", "Video Frame Extractor", "Save high-res video frames", ToolCategory.VIDEO, Icons.Rounded.BurstMode),
         ToolItem("vid_resolution", "Video Resolution Converter", "Scale to 1080p, 720p, 480p", ToolCategory.VIDEO, Icons.Rounded.AspectRatio),
-        ToolItem("vid_audio_extract", "Audio Extractor", "Save raw audio stream", ToolCategory.VIDEO, Icons.Rounded.MusicNote)
+        ToolItem("vid_audio_extract", "Audio Extractor", "Save raw audio stream", ToolCategory.VIDEO, Icons.Rounded.MusicNote),
+        
+        // 8. CALCULATOR, MATHEMATICS & DAILY UTILITIES (9)
+        ToolItem("util_basic_calc", "Basic Calculator", "Standard arithmetic calculator", ToolCategory.UTILITIES, Icons.Rounded.Calculate),
+        ToolItem("util_sci_calc", "Scientific Calculator", "Trig, log, power & roots", ToolCategory.UTILITIES, Icons.Rounded.Functions),
+        ToolItem("util_age_calc", "Age Calculator", "Exact age & birthday countdown", ToolCategory.UTILITIES, Icons.Rounded.Cake),
+        ToolItem("util_percent_calc", "Percentage Calculator", "Discounts, GST & % change", ToolCategory.UTILITIES, Icons.Rounded.Percent),
+        ToolItem("util_date_diff", "Date Difference", "Days, weeks & weekdays between dates", ToolCategory.UTILITIES, Icons.Rounded.DateRange),
+        ToolItem("util_dictionary", "Dictionary", "Definitions, phonetics & examples", ToolCategory.UTILITIES, Icons.Rounded.MenuBook),
+        ToolItem("util_translator", "Translator", "Translate across 11 languages", ToolCategory.UTILITIES, Icons.Rounded.Translate),
+        ToolItem("util_todo", "To-Do List", "Persistent task & priority manager", ToolCategory.UTILITIES, Icons.Rounded.Checklist),
+        ToolItem("util_password", "Password Generator", "Cryptographic secure passwords", ToolCategory.UTILITIES, Icons.Rounded.Password)
     )
 
     fun byId(id: String): ToolItem? = allTools.firstOrNull { it.id == id }
