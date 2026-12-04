@@ -97,3 +97,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { settingsRepo.setAutoSaveNotes(enabled) }
     }
 }
+    fun recordToolAction(tool: ToolItem, details: String, outputUri: String? = null) {
+        viewModelScope.launch {
+            historyDao.insert(
+                ToolHistoryEntity(
+                    toolId = tool.id,
+                    title = tool.title,
+                    outputUri = outputUri,
+                    details = details
+                )
+            )
+        }
+}
