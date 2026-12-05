@@ -18,7 +18,6 @@ enum class ToolCategory(
     FILES("files", "File Manager", Icons.Rounded.Folder, Color(0xFFFB8C00)),
     AUDIO("audio", "Audio Tools", Icons.Rounded.AudioFile, Color(0xFFD81B60)),
     VIDEO("video", "Video Tools", Icons.Rounded.VideoLibrary, Color(0xFF3949AB)),
-    VIDEO("video", "Video Tools", Icons.Rounded.VideoLibrary, Color(0xFF3949AB)),
     UTILITIES("utilities", "Calculators & Daily", Icons.Rounded.Calculate, Color(0xFF00ACC1))
 }
 
