@@ -108,6 +108,8 @@ dependencies {
     implementation("androidx.camera:camera-view:1.4.0")
 
     implementation("com.google.mlkit:text-recognition:16.0.1")
+    implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0-beta1")
+    implementation("com.google.mlkit:barcode-scanning:17.3.0")
     implementation(libs.mlkit.translate)
 
     implementation("androidx.media3:media3-exoplayer:1.4.1")
