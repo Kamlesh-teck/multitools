@@ -81,9 +81,11 @@ object ImageEngine {
         maxDimension: Int = 2048
     ): Bitmap = withContext(Dispatchers.IO) {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        context.contentResolver.openInputStream(uri)?.use {
+        val boundsStream = context.contentResolver.openInputStream(uri)
+            ?: throw IllegalStateException("Cannot read image file.")
+        boundsStream.use {
             BitmapFactory.decodeStream(it, null, bounds)
-        } ?: throw IllegalStateException("Cannot read image file.")
+        }
 
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
             throw IllegalStateException("Invalid or unsupported image format.")
