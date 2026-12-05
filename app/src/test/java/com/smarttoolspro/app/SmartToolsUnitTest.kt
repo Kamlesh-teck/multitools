@@ -6,6 +6,7 @@ import com.smarttoolspro.app.features.pdf.PdfEngine
 import com.smarttoolspro.app.features.text.DiffLineType
 import com.smarttoolspro.app.features.text.TextCaseMode
 import com.smarttoolspro.app.features.text.TextEngine
+import com.smarttoolspro.app.features.utilities.MathAndDateEngine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -13,11 +14,11 @@ import org.junit.Test
 class SmartToolsUnitTest {
 
     @Test
-    fun registryHasAllSevenCategoriesAndUniqueToolIds() {
-        assertEquals(7, ToolCategory.entries.size)
+    fun registryHasAllEightCategoriesAndUniqueToolIds() {
+        assertEquals(8, ToolCategory.entries.size)
         val ids = ToolRegistry.allTools.map { it.id }
         assertEquals(ids.size, ids.toSet().size)
-        assertEquals(90, ToolRegistry.allTools.size)
+        assertEquals(99, ToolRegistry.allTools.size)
     }
 
     @Test
@@ -38,5 +39,13 @@ class SmartToolsUnitTest {
         val diff = TextEngine.computeLineDiff("Line A", "Line B")
         assertTrue(diff.any { it.type == DiffLineType.REMOVED })
         assertTrue(diff.any { it.type == DiffLineType.ADDED })
+    }
+
+    @Test
+    fun mathAndPasswordEnginesWork() {
+        assertEquals("14", MathAndDateEngine.evaluateExpression("2 + 3 * 4"))
+        assertEquals("1", MathAndDateEngine.evaluateExpression("sin(90)", isDegree = true))
+        val pwd = MathAndDateEngine.generatePassword(16, true, true, true, true, true)
+        assertEquals(16, pwd.password.length)
     }
 }
