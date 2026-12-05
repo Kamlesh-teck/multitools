@@ -24,9 +24,11 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
 
       - name: Run Unit Tests & Build Debug APKs
-        run: ./gradlew testDebugUnitTest assembleDebug
+        run: gradle testDebugUnitTest assembleDebug
 
       - name: Upload Debug APKs
         uses: actions/upload-artifact@v4
@@ -51,6 +53,8 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
 
       - name: Ensure Release Keystore Exists
         run: |
@@ -59,7 +63,7 @@ jobs:
           fi
 
       - name: Build 32-bit and 64-bit Release APKs
-        run: ./gradlew assembleRelease
+        run: gradle assembleRelease
 
       - name: Upload 32-bit Release APK
         uses: actions/upload-artifact@v4
