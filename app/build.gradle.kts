@@ -113,7 +113,7 @@ dependencies {
     implementation("com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1")
     implementation(libs.mlkit.translate)
     implementation("androidx.documentfile:documentfile:1.0.1")
-    implementation("androidx.datastore:datastore-preferences:1.1.1")
+    implementation("androidx.datastore:datastore-preferences:1.0.0")
 
     implementation("androidx.media3:media3-exoplayer:1.4.1")
     implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0-beta1")
