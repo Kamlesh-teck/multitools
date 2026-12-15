@@ -10,6 +10,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -32,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.smarttoolspro.app.core.domain.ToolCategory
 import com.smarttoolspro.app.core.domain.ToolItem
 import com.smarttoolspro.app.core.storage.StorageUtils
 import kotlinx.coroutines.launch
@@ -41,22 +44,73 @@ fun PdfToolHost(
     tool: ToolItem,
     onRecordHistory: (String, String?) -> Unit
 ) {
-    when (tool.id) {
-        "pdf_img_to_pdf" -> ImageToPdfScreen(onRecordHistory)
-        "pdf_text_to_pdf" -> TextToPdfScreen(onRecordHistory)
-        "pdf_viewer" -> PdfViewerScreen()
-        "pdf_merger" -> PdfMergerScreen(onRecordHistory)
-        "pdf_splitter" -> PdfSplitterScreen(onRecordHistory)
-        "pdf_compressor" -> PdfCompressorScreen(onRecordHistory)
-        "pdf_reorder" -> PdfReorderScreen(onRecordHistory)
-        "pdf_rotate" -> PdfRotateScreen(onRecordHistory)
-        "pdf_lock" -> PdfLockScreen(onRecordHistory)
-        "pdf_unlock" -> PdfUnlockScreen(onRecordHistory)
-        "pdf_extract" -> PdfExtractorScreen(onRecordHistory)
-        "pdf_to_images" -> PdfToImagesScreen(onRecordHistory)
-        "pdf_metadata" -> PdfMetadataScreen(onRecordHistory)
-        "pdf_signature" -> PdfSignatureScreen(onRecordHistory)
-        "pdf_watermark" -> PdfWatermarkScreen(onRecordHistory)
+    val pdfSubTools = remember {
+        listOf(
+            ToolItem("pdf_viewer", "PDF Viewer", "Read and inspect PDF files", ToolCategory.PDF, Icons.Rounded.Visibility),
+            ToolItem("pdf_img_to_pdf", "Image to PDF", "Convert photos into a PDF", ToolCategory.PDF, Icons.Rounded.PhotoLibrary),
+            ToolItem("pdf_text_to_pdf", "Text to PDF", "Create PDF from plain text", ToolCategory.PDF, Icons.Rounded.TextSnippet),
+            ToolItem("pdf_merger", "PDF Merger", "Combine multiple PDFs", ToolCategory.PDF, Icons.Rounded.CallMerge),
+            ToolItem("pdf_splitter", "PDF Splitter", "Split PDF by page ranges", ToolCategory.PDF, Icons.Rounded.CallSplit),
+            ToolItem("pdf_compressor", "Compress PDF", "Reduce PDF file size", ToolCategory.PDF, Icons.Rounded.Compress),
+            ToolItem("pdf_reorder", "Reorder Pages", "Rearrange PDF pages", ToolCategory.PDF, Icons.Rounded.SwapVert),
+            ToolItem("pdf_rotate", "Rotate PDF", "Rotate PDF pages", ToolCategory.PDF, Icons.Rounded.RotateRight),
+            ToolItem("pdf_lock", "Lock PDF", "Password protect PDF", ToolCategory.PDF, Icons.Rounded.Lock),
+            ToolItem("pdf_unlock", "Unlock PDF", "Remove PDF password", ToolCategory.PDF, Icons.Rounded.LockOpen),
+            ToolItem("pdf_extract", "Extract Pages", "Extract selected pages", ToolCategory.PDF, Icons.Rounded.ContentCut),
+            ToolItem("pdf_to_images", "PDF to Images", "Export PDF pages as PNG", ToolCategory.PDF, Icons.Rounded.Collections),
+            ToolItem("pdf_metadata", "Metadata", "View PDF info & properties", ToolCategory.PDF, Icons.Rounded.Info),
+            ToolItem("pdf_signature", "Sign PDF", "Draw & stamp signature", ToolCategory.PDF, Icons.Rounded.Draw),
+            ToolItem("pdf_watermark", "Watermark", "Add text watermark", ToolCategory.PDF, Icons.Rounded.BrandingWatermark)
+        )
+    }
+
+    var selectedId by remember(tool.id) {
+        mutableStateOf(if (pdfSubTools.any { it.id == tool.id }) tool.id else "pdf_viewer")
+    }
+    val activeTool = pdfSubTools.firstOrNull { it.id == selectedId } ?: pdfSubTools.first()
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        LazyRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(pdfSubTools, key = { it.id }) { subTool ->
+                FilterChip(
+                    selected = subTool.id == activeTool.id,
+                    onClick = { selectedId = subTool.id },
+                    label = { Text(subTool.title) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = subTool.icon,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                )
+            }
+        }
+        HorizontalDivider()
+        Box(modifier = Modifier.fillMaxSize()) {
+            when (activeTool.id) {
+                "pdf_img_to_pdf" -> ImageToPdfScreen(onRecordHistory)
+                "pdf_text_to_pdf" -> TextToPdfScreen(onRecordHistory)
+                "pdf_viewer" -> PdfViewerScreen()
+                "pdf_merger" -> PdfMergerScreen(onRecordHistory)
+                "pdf_splitter" -> PdfSplitterScreen(onRecordHistory)
+                "pdf_compressor" -> PdfCompressorScreen(onRecordHistory)
+                "pdf_reorder" -> PdfReorderScreen(onRecordHistory)
+                "pdf_rotate" -> PdfRotateScreen(onRecordHistory)
+                "pdf_lock" -> PdfLockScreen(onRecordHistory)
+                "pdf_unlock" -> PdfUnlockScreen(onRecordHistory)
+                "pdf_extract" -> PdfExtractorScreen(onRecordHistory)
+                "pdf_to_images" -> PdfToImagesScreen(onRecordHistory)
+                "pdf_metadata" -> PdfMetadataScreen(onRecordHistory)
+                "pdf_signature" -> PdfSignatureScreen(onRecordHistory)
+                "pdf_watermark" -> PdfWatermarkScreen(onRecordHistory)
+            }
+        }
     }
 }
 
