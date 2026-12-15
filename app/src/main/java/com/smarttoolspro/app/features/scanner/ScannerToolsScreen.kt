@@ -15,6 +15,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -40,6 +42,7 @@ import androidx.core.content.FileProvider
 import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
+import com.smarttoolspro.app.core.domain.ToolCategory
 import com.smarttoolspro.app.core.domain.ToolItem
 import com.smarttoolspro.app.core.storage.StorageUtils
 import com.smarttoolspro.app.features.image.ExportImageFormat
@@ -54,19 +57,70 @@ fun ScannerToolHost(
     tool: ToolItem,
     onRecordHistory: (String, String?) -> Unit
 ) {
-    when (tool.id) {
-        "scan_hd" -> SingleDocumentProcessorScreen(tool, initialFilter = DocFilterMode.ORIGINAL, autoCropOnLoad = false, onRecordHistory = onRecordHistory)
-        "scan_edge" -> SingleDocumentProcessorScreen(tool, initialFilter = DocFilterMode.ORIGINAL, autoCropOnLoad = false, showManualCorners = true, onRecordHistory = onRecordHistory)
-        "scan_manual_crop" -> SingleDocumentProcessorScreen(tool, initialFilter = DocFilterMode.ORIGINAL, autoCropOnLoad = false, showManualCorners = true, onRecordHistory = onRecordHistory)
-        "scan_auto_crop" -> SingleDocumentProcessorScreen(tool, initialFilter = DocFilterMode.ORIGINAL, autoCropOnLoad = true, onRecordHistory = onRecordHistory)
-        "scan_enhance" -> SingleDocumentProcessorScreen(tool, initialFilter = DocFilterMode.ENHANCED, autoCropOnLoad = false, onRecordHistory = onRecordHistory)
-        "scan_bw" -> SingleDocumentProcessorScreen(tool, initialFilter = DocFilterMode.BW, autoCropOnLoad = false, onRecordHistory = onRecordHistory)
-        "scan_grayscale" -> SingleDocumentProcessorScreen(tool, initialFilter = DocFilterMode.GRAYSCALE, autoCropOnLoad = false, onRecordHistory = onRecordHistory)
-        "scan_multipage", "scan_to_pdf" -> MultiPageScannerScreen(tool, onRecordHistory)
-        "scan_ocr" -> OcrScannerScreen(onRecordHistory)
-        "scan_qr" -> QrScannerScreen(onRecordHistory)
-        "scan_passport" -> ScannerPassportScreen(onRecordHistory)
-        "scan_id_card" -> IdCardScannerScreen(onRecordHistory)
+    val scannerSubTools = remember {
+        listOf(
+            ToolItem("scan_hd", "HD Scan", "High-res camera scan", ToolCategory.SCANNER, Icons.Rounded.CameraAlt),
+            ToolItem("scan_edge", "Auto Edge", "Detect document borders", ToolCategory.SCANNER, Icons.Rounded.CropFree),
+            ToolItem("scan_manual_crop", "Manual Crop", "4-corner perspective crop", ToolCategory.SCANNER, Icons.Rounded.Crop),
+            ToolItem("scan_auto_crop", "Auto Crop", "Automatic page framing", ToolCategory.SCANNER, Icons.Rounded.AutoFixHigh),
+            ToolItem("scan_enhance", "Enhance", "Boost clarity & contrast", ToolCategory.SCANNER, Icons.Rounded.Tune),
+            ToolItem("scan_bw", "B&W Filter", "Crisp B&W document look", ToolCategory.SCANNER, Icons.Rounded.Contrast),
+            ToolItem("scan_grayscale", "Grayscale", "Clean grayscale output", ToolCategory.SCANNER, Icons.Rounded.FilterBAndW),
+            ToolItem("scan_multipage", "Multi-page", "Scan & reorder multiple pages", ToolCategory.SCANNER, Icons.Rounded.FileCopy),
+            ToolItem("scan_ocr", "OCR Text", "Extract text from image", ToolCategory.SCANNER, Icons.Rounded.TextFields),
+            ToolItem("scan_qr", "QR Scanner", "Scan QR & barcodes", ToolCategory.SCANNER, Icons.Rounded.QrCodeScanner),
+            ToolItem("scan_passport", "Passport Photo", "Standard passport sizing", ToolCategory.SCANNER, Icons.Rounded.Badge),
+            ToolItem("scan_id_card", "ID Card", "Front & back on one page", ToolCategory.SCANNER, Icons.Rounded.CreditCard),
+            ToolItem("scan_to_pdf", "Doc to PDF", "Export scans as PDF", ToolCategory.SCANNER, Icons.Rounded.PictureAsPdf)
+        )
+    }
+
+    var selectedId by remember(tool.id) {
+        mutableStateOf(if (scannerSubTools.any { it.id == tool.id }) tool.id else "scan_hd")
+    }
+    val activeTool = scannerSubTools.firstOrNull { it.id == selectedId } ?: scannerSubTools.first()
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        LazyRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(scannerSubTools, key = { it.id }) { subTool ->
+                FilterChip(
+                    selected = subTool.id == activeTool.id,
+                    onClick = { selectedId = subTool.id },
+                    label = { Text(subTool.title) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = subTool.icon,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                )
+            }
+        }
+        HorizontalDivider()
+        Box(modifier = Modifier.fillMaxSize()) {
+            key(activeTool.id) {
+                when (activeTool.id) {
+                    "scan_hd" -> SingleDocumentProcessorScreen(activeTool, initialFilter = DocFilterMode.ORIGINAL, autoCropOnLoad = false, onRecordHistory = onRecordHistory)
+                    "scan_edge" -> SingleDocumentProcessorScreen(activeTool, initialFilter = DocFilterMode.ORIGINAL, autoCropOnLoad = false, showManualCorners = true, onRecordHistory = onRecordHistory)
+                    "scan_manual_crop" -> SingleDocumentProcessorScreen(activeTool, initialFilter = DocFilterMode.ORIGINAL, autoCropOnLoad = false, showManualCorners = true, onRecordHistory = onRecordHistory)
+                    "scan_auto_crop" -> SingleDocumentProcessorScreen(activeTool, initialFilter = DocFilterMode.ORIGINAL, autoCropOnLoad = true, onRecordHistory = onRecordHistory)
+                    "scan_enhance" -> SingleDocumentProcessorScreen(activeTool, initialFilter = DocFilterMode.ENHANCED, autoCropOnLoad = false, onRecordHistory = onRecordHistory)
+                    "scan_bw" -> SingleDocumentProcessorScreen(activeTool, initialFilter = DocFilterMode.BW, autoCropOnLoad = false, onRecordHistory = onRecordHistory)
+                    "scan_grayscale" -> SingleDocumentProcessorScreen(activeTool, initialFilter = DocFilterMode.GRAYSCALE, autoCropOnLoad = false, onRecordHistory = onRecordHistory)
+                    "scan_multipage", "scan_to_pdf" -> MultiPageScannerScreen(activeTool, onRecordHistory)
+                    "scan_ocr" -> OcrScannerScreen(onRecordHistory)
+                    "scan_qr" -> QrScannerScreen(onRecordHistory)
+                    "scan_passport" -> ScannerPassportScreen(onRecordHistory)
+                    "scan_id_card" -> IdCardScannerScreen(onRecordHistory)
+                }
+            }
+        }
     }
 }
 
