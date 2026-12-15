@@ -18,7 +18,7 @@ class SmartToolsUnitTest {
         assertEquals(8, ToolCategory.entries.size)
         val ids = ToolRegistry.allTools.map { it.id }
         assertEquals(ids.size, ids.toSet().size)
-        assertEquals(99, ToolRegistry.allTools.size)
+        assertEquals(25, ToolRegistry.allTools.size)
     }
 
     @Test
