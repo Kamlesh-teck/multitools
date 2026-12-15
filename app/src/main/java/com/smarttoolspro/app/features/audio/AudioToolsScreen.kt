@@ -9,6 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,17 +17,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -55,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
+import com.smarttoolspro.app.core.domain.ToolCategory
 import com.smarttoolspro.app.core.domain.ToolItem
 import com.smarttoolspro.app.core.storage.StorageUtils
 import com.smarttoolspro.app.features.text.TextToSpeechScreen
@@ -68,12 +70,58 @@ fun AudioToolHost(
     tool: ToolItem,
     onRecordHistory: (String, String?) -> Unit
 ) {
-    when (tool.id) {
-        "aud_recorder" -> VoiceRecorderScreen(onRecordHistory)
-        "aud_player" -> AudioPlayerScreen()
-        "aud_tts" -> TextToSpeechScreen(onRecordHistory)
-        "aud_merger" -> AudioMergerScreen(onRecordHistory)
-        else -> AudioStudioScreen(tool, onRecordHistory)
+    val audioSubTools = remember {
+        listOf(
+            ToolItem("aud_recorder", "Voice Recorder", "Record high-quality audio", ToolCategory.AUDIO, Icons.Rounded.Mic),
+            ToolItem("aud_player", "Audio Player", "Media3 player with waveform", ToolCategory.AUDIO, Icons.Rounded.PlayCircle),
+            ToolItem("aud_cutter", "Audio Cutter", "Cut segment from audio", ToolCategory.AUDIO, Icons.Rounded.ContentCut),
+            ToolItem("aud_trimmer", "Audio Trimmer", "Trim start & end points", ToolCategory.AUDIO, Icons.Rounded.GraphicEq),
+            ToolItem("aud_merger", "Audio Merger", "Join multiple audio tracks", ToolCategory.AUDIO, Icons.Rounded.LibraryMusic),
+            ToolItem("aud_converter", "Converter", "Convert to M4A, WAV, OGG", ToolCategory.AUDIO, Icons.Rounded.SyncAlt),
+            ToolItem("aud_compressor", "Compressor", "Reduce audio bitrate/size", ToolCategory.AUDIO, Icons.Rounded.Compress),
+            ToolItem("aud_ringtone", "Ringtone Maker", "Trim & export ringtone", ToolCategory.AUDIO, Icons.Rounded.NotificationsActive),
+            ToolItem("aud_tts", "Text to Speech", "Save spoken text to WAV", ToolCategory.AUDIO, Icons.Rounded.RecordVoiceOver),
+            ToolItem("aud_speed", "Speed Changer", "Adjust playback tempo", ToolCategory.AUDIO, Icons.Rounded.Speed)
+        )
+    }
+
+    var selectedId by remember(tool.id) {
+        mutableStateOf(if (audioSubTools.any { it.id == tool.id }) tool.id else "aud_recorder")
+    }
+    val activeTool = audioSubTools.firstOrNull { it.id == selectedId } ?: audioSubTools.first()
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        LazyRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(audioSubTools, key = { it.id }) { subTool ->
+                FilterChip(
+                    selected = subTool.id == activeTool.id,
+                    onClick = { selectedId = subTool.id },
+                    label = { Text(subTool.title) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = subTool.icon,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                )
+            }
+        }
+        HorizontalDivider()
+        Box(modifier = Modifier.fillMaxSize()) {
+            when (activeTool.id) {
+                "aud_recorder" -> VoiceRecorderScreen(onRecordHistory)
+                "aud_player" -> AudioPlayerScreen()
+                "aud_tts" -> TextToSpeechScreen(onRecordHistory)
+                "aud_merger" -> AudioMergerScreen(onRecordHistory)
+                else -> AudioStudioScreen(activeTool, onRecordHistory)
+            }
+        }
     }
 }
 
