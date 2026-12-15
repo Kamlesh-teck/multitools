@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.smarttoolspro.app.SmartToolsApp
 import com.smarttoolspro.app.core.data.NoteEntity
+import com.smarttoolspro.app.core.domain.ToolCategory
 import com.smarttoolspro.app.core.domain.ToolItem
 import com.smarttoolspro.app.features.pdf.PdfEngine
 import kotlinx.coroutines.delay
@@ -53,18 +54,65 @@ fun TextToolHost(
     autoSaveEnabled: Boolean,
     onRecordHistory: (String, String?) -> Unit
 ) {
-    when (tool.id) {
-        "txt_notes" -> NotesNotepadScreen(autoSaveEnabled, onRecordHistory)
-        "txt_compare" -> TextCompareScreen()
-        "txt_tts" -> TextToSpeechScreen(onRecordHistory)
-        "txt_stt" -> SpeechToTextScreen(onRecordHistory)
-        else -> UnifiedTextStudioScreen(tool, onRecordHistory)
+    val textSubTools = remember {
+        listOf(
+            ToolItem("txt_editor", "Text Editor", "Edit & save TXT files", ToolCategory.TEXT, Icons.Rounded.EditNote),
+            ToolItem("txt_rich", "Rich Text", "Formatted document editor", ToolCategory.TEXT, Icons.Rounded.FormatBold),
+            ToolItem("txt_code", "Code Editor", "Syntax-highlighted code", ToolCategory.TEXT, Icons.Rounded.Code),
+            ToolItem("txt_html", "HTML Editor", "Edit HTML with highlighting", ToolCategory.TEXT, Icons.Rounded.Html),
+            ToolItem("txt_json", "JSON Formatter", "Validate & pretty-print JSON", ToolCategory.TEXT, Icons.Rounded.DataObject),
+            ToolItem("txt_xml", "XML Formatter", "Format & validate XML", ToolCategory.TEXT, Icons.Rounded.IntegrationInstructions),
+            ToolItem("txt_markdown", "Markdown", "Write & preview Markdown", ToolCategory.TEXT, Icons.Rounded.Article),
+            ToolItem("txt_word_count", "Word Count", "Count words & reading time", ToolCategory.TEXT, Icons.Rounded.FormatListNumbered),
+            ToolItem("txt_char_count", "Char Count", "Count chars, lines & bytes", ToolCategory.TEXT, Icons.Rounded.Abc),
+            ToolItem("txt_case", "Case Convert", "UPPER, lower, Title, camelCase", ToolCategory.TEXT, Icons.Rounded.TextFormat),
+            ToolItem("txt_find_replace", "Find & Replace", "Batch text & regex replace", ToolCategory.TEXT, Icons.Rounded.FindReplace),
+            ToolItem("txt_compare", "Text Compare", "Line-by-line diff viewer", ToolCategory.TEXT, Icons.Rounded.CompareArrows),
+            ToolItem("txt_to_pdf", "Text to PDF", "Export document as PDF", ToolCategory.TEXT, Icons.Rounded.PictureAsPdf),
+            ToolItem("txt_tts", "Text to Speech", "Read text aloud offline", ToolCategory.TEXT, Icons.Rounded.RecordVoiceOver),
+            ToolItem("txt_stt", "Speech to Text", "Dictate voice into text", ToolCategory.TEXT, Icons.Rounded.Mic),
+            ToolItem("txt_notes", "Notes", "Auto-saved local notes", ToolCategory.TEXT, Icons.Rounded.NoteAlt)
+        )
     }
-}
 
-private fun copyToClipboard(context: Context, text: String) {
-    val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    cb.setPrimaryClip(ClipData.newPlainText("SmartTools Text", text))
+    var selectedId by remember(tool.id) {
+        mutableStateOf(if (textSubTools.any { it.id == tool.id }) tool.id else "txt_editor")
+    }
+    val activeTool = textSubTools.firstOrNull { it.id == selectedId } ?: textSubTools.first()
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        LazyRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(textSubTools, key = { it.id }) { subTool ->
+                FilterChip(
+                    selected = subTool.id == activeTool.id,
+                    onClick = { selectedId = subTool.id },
+                    label = { Text(subTool.title) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = subTool.icon,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                )
+            }
+        }
+        HorizontalDivider()
+        Box(modifier = Modifier.fillMaxSize()) {
+            when (activeTool.id) {
+                "txt_notes" -> NotesNotepadScreen(autoSaveEnabled, onRecordHistory)
+                "txt_compare" -> TextCompareScreen()
+                "txt_tts" -> TextToSpeechScreen(onRecordHistory)
+                "txt_stt" -> SpeechToTextScreen(onRecordHistory)
+                else -> UnifiedTextStudioScreen(activeTool, onRecordHistory)
+            }
+        }
+    }
 }
 
 @Composable
