@@ -115,6 +115,11 @@ fun TextToolHost(
     }
 }
 
+private fun copyToClipboard(context: Context, text: String, label: String = "SmartTools") {
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
+}
+
 @Composable
 private fun UnifiedTextStudioScreen(
     tool: ToolItem,
