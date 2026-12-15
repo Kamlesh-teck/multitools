@@ -4,26 +4,24 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.FolderOpen
-import androidx.compose.material.icons.rounded.InsertDriveFile
-import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -45,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.documentfile.provider.DocumentFile
 import com.smarttoolspro.app.core.data.ToolHistoryEntity
+import com.smarttoolspro.app.core.domain.ToolCategory
 import com.smarttoolspro.app.core.domain.ToolItem
 import com.smarttoolspro.app.core.storage.StorageUtils
 import kotlinx.coroutines.launch
@@ -55,17 +54,65 @@ fun FileToolHost(
     historyEntries: List<ToolHistoryEntity>,
     onRecordHistory: (String, String?) -> Unit
 ) {
-    when (tool.id) {
-        "file_manager", "file_folders", "file_sorter" -> SafBrowserScreen(tool, onRecordHistory)
-        "file_search" -> FileSearchScreen(onRecordHistory)
-        "file_unzip" -> ZipExtractorScreen(onRecordHistory)
-        "file_zip" -> ZipCompressorScreen(onRecordHistory)
-        "file_renamer" -> BatchRenamerScreen(onRecordHistory)
-        "file_duplicates" -> DuplicateFinderScreen(onRecordHistory)
-        "file_storage" -> StorageAnalyzerScreen()
-        "file_share" -> FileShareScreen(onRecordHistory)
-        "file_props" -> FilePropertiesScreen()
-        "file_recent" -> RecentFilesScreen(historyEntries)
+    val fileSubTools = remember {
+        listOf(
+            ToolItem("file_manager", "File Manager", "Browse SAF folders & files", ToolCategory.FILES, Icons.Rounded.FolderOpen),
+            ToolItem("file_folders", "Folders", "Create & organize folders", ToolCategory.FILES, Icons.Rounded.CreateNewFolder),
+            ToolItem("file_search", "File Search", "Search inside chosen folder", ToolCategory.FILES, Icons.Rounded.Search),
+            ToolItem("file_sorter", "File Sorter", "Sort by name, size or date", ToolCategory.FILES, Icons.Rounded.Sort),
+            ToolItem("file_unzip", "ZIP Extractor", "Extract ZIP archives", ToolCategory.FILES, Icons.Rounded.FolderZip),
+            ToolItem("file_zip", "ZIP Compressor", "Compress files into ZIP", ToolCategory.FILES, Icons.Rounded.Archive),
+            ToolItem("file_renamer", "Batch Rename", "Batch rename files safely", ToolCategory.FILES, Icons.Rounded.DriveFileRenameOutline),
+            ToolItem("file_duplicates", "Duplicates", "Find identical files by hash", ToolCategory.FILES, Icons.Rounded.FileCopy),
+            ToolItem("file_storage", "Storage", "Inspect folder size breakdown", ToolCategory.FILES, Icons.Rounded.Storage),
+            ToolItem("file_share", "File Share", "Share files via Android sheet", ToolCategory.FILES, Icons.Rounded.Share),
+            ToolItem("file_props", "Properties", "Inspect MIME, size & SHA-256", ToolCategory.FILES, Icons.Rounded.Info),
+            ToolItem("file_recent", "Recent Files", "Recently accessed items", ToolCategory.FILES, Icons.Rounded.History)
+        )
+    }
+
+    var selectedId by remember(tool.id) {
+        mutableStateOf(if (fileSubTools.any { it.id == tool.id }) tool.id else "file_manager")
+    }
+    val activeTool = fileSubTools.firstOrNull { it.id == selectedId } ?: fileSubTools.first()
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        LazyRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(fileSubTools, key = { it.id }) { subTool ->
+                FilterChip(
+                    selected = subTool.id == activeTool.id,
+                    onClick = { selectedId = subTool.id },
+                    label = { Text(subTool.title) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = subTool.icon,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                )
+            }
+        }
+        HorizontalDivider()
+        Box(modifier = Modifier.fillMaxSize()) {
+            when (activeTool.id) {
+                "file_manager", "file_folders", "file_sorter" -> SafBrowserScreen(activeTool, onRecordHistory)
+                "file_search" -> FileSearchScreen(onRecordHistory)
+                "file_unzip" -> ZipExtractorScreen(onRecordHistory)
+                "file_zip" -> ZipCompressorScreen(onRecordHistory)
+                "file_renamer" -> BatchRenamerScreen(onRecordHistory)
+                "file_duplicates" -> DuplicateFinderScreen(onRecordHistory)
+                "file_storage" -> StorageAnalyzerScreen()
+                "file_share" -> FileShareScreen(onRecordHistory)
+                "file_props" -> FilePropertiesScreen()
+                "file_recent" -> RecentFilesScreen(historyEntries)
+            }
+        }
     }
 }
 
