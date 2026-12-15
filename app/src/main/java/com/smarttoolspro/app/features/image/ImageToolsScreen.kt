@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import com.smarttoolspro.app.core.domain.ToolCategory
 import com.smarttoolspro.app.core.domain.ToolItem
 import com.smarttoolspro.app.core.storage.StorageUtils
 import com.smarttoolspro.app.features.scanner.ScannerPassportScreen
@@ -46,11 +47,61 @@ fun ImageToolHost(
     defaultQuality: Int,
     onRecordHistory: (String, String?) -> Unit
 ) {
-    when (tool.id) {
-        "img_passport" -> ScannerPassportScreen(onRecordHistory)
-        "img_collage" -> PhotoCollageScreen(onRecordHistory)
-        "img_color_picker" -> ColorPickerScreen()
-        else -> SingleImageEditorScreen(tool, defaultQuality, onRecordHistory)
+    val imageSubTools = remember {
+        listOf(
+            ToolItem("img_editor", "Photo Editor", "Full photo editing suite", ToolCategory.IMAGE, Icons.Rounded.Edit),
+            ToolItem("img_crop", "Crop", "Crop with aspect ratios", ToolCategory.IMAGE, Icons.Rounded.Crop),
+            ToolItem("img_resize", "Resize", "Change width & height", ToolCategory.IMAGE, Icons.Rounded.PhotoSizeSelectLarge),
+            ToolItem("img_compress", "Compress", "Shrink size with quality slider", ToolCategory.IMAGE, Icons.Rounded.Compress),
+            ToolItem("img_rotate", "Rotate & Flip", "Rotate & flip images", ToolCategory.IMAGE, Icons.Rounded.Rotate90DegreesCw),
+            ToolItem("img_filters", "Filters", "Color presets & tones", ToolCategory.IMAGE, Icons.Rounded.PhotoFilter),
+            ToolItem("img_brightness", "Brightness", "Fine-tune lighting", ToolCategory.IMAGE, Icons.Rounded.Brightness6),
+            ToolItem("img_bg_remove", "BG Remover", "On-device ML segmentation", ToolCategory.IMAGE, Icons.Rounded.AutoAwesome),
+            ToolItem("img_passport", "Passport Photo", "Create printable ID photos", ToolCategory.IMAGE, Icons.Rounded.Portrait),
+            ToolItem("img_collage", "Collage", "Combine photos in grids", ToolCategory.IMAGE, Icons.Rounded.GridView),
+            ToolItem("img_add_text", "Add Text", "Overlay styled text", ToolCategory.IMAGE, Icons.Rounded.Title),
+            ToolItem("img_convert", "Convert", "JPG, PNG, WEBP conversion", ToolCategory.IMAGE, Icons.Rounded.Transform),
+            ToolItem("img_color_picker", "Color Picker", "Pick HEX & RGB from image", ToolCategory.IMAGE, Icons.Rounded.Colorize),
+            ToolItem("img_watermark", "Watermark", "Protect images with text", ToolCategory.IMAGE, Icons.Rounded.BrandingWatermark)
+        )
+    }
+
+    var selectedId by remember(tool.id) {
+        mutableStateOf(if (imageSubTools.any { it.id == tool.id }) tool.id else "img_editor")
+    }
+    val activeTool = imageSubTools.firstOrNull { it.id == selectedId } ?: imageSubTools.first()
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        LazyRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(imageSubTools, key = { it.id }) { subTool ->
+                FilterChip(
+                    selected = subTool.id == activeTool.id,
+                    onClick = { selectedId = subTool.id },
+                    label = { Text(subTool.title) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = subTool.icon,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                )
+            }
+        }
+        HorizontalDivider()
+        Box(modifier = Modifier.fillMaxSize()) {
+            when (activeTool.id) {
+                "img_passport" -> ScannerPassportScreen(onRecordHistory)
+                "img_collage" -> PhotoCollageScreen(onRecordHistory)
+                "img_color_picker" -> ColorPickerScreen()
+                else -> SingleImageEditorScreen(activeTool, defaultQuality, onRecordHistory)
+            }
+        }
     }
 }
 
